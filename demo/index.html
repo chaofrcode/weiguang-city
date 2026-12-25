@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>微光都市：逆流进化 V3</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--cy:#00e5ff;--yl:#ffd600;--rd:#ff1744;--wh:#fff;--dim:#8a93a6;--panel:#05070c;--line:#1c2b3a}
+html,body{background:#000;color:var(--wh);font-family:"SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;font-size:14px}
+body{min-height:100vh;overflow-x:hidden}
+#topbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:#000;position:sticky;top:0;z-index:60}
+#topbar .logo{color:var(--cy);font-weight:700;letter-spacing:1px;font-size:15px}
+#topbar .sub{color:var(--dim);font-size:11px}
+#topbar .sp{flex:1}
+.tbtn{background:#000;border:1px solid var(--line);color:var(--wh);padding:5px 10px;cursor:pointer;font-family:inherit;font-size:12px}
+.tbtn:active{border-color:var(--cy);color:var(--cy)}
+#alert{display:none;padding:8px 12px;font-weight:700;font-size:13px;border-bottom:2px solid var(--rd);color:var(--rd);background:#1a0005;animation:blink 1s steps(2) infinite}
+#alert.warn{display:block;border-color:var(--yl);color:var(--yl);background:#1a1500;animation:none}
+#alert.danger{display:block}
+@keyframes blink{50%{background:#33000c}}
+#board{position:relative;padding:10px;display:grid;grid-template-columns:repeat(12,1fr);gap:10px;max-width:1440px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);min-height:60px;position:relative}
+.panel.alerting{border-color:var(--rd);animation:edge 1s steps(2) infinite}
+@keyframes edge{50%{box-shadow:0 0 0 1px var(--rd),0 0 14px rgba(255,23,68,.45)}}
+.phead{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);color:var(--cy);font-size:12px;letter-spacing:2px;cursor:move;user-select:none;touch-action:none}
+.phead .tag{color:var(--dim);letter-spacing:0}
+.pbody{padding:10px}
+#p-overview{grid-column:span 5}#p-dial{grid-column:span 3}#p-action{grid-column:span 4}
+#p-skill{grid-column:span 3}#p-scan{grid-column:span 4}#p-chat{grid-column:span 5}
+#p-log{grid-column:span 8}#p-plugin{grid-column:span 4}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:var(--dim);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-weight:400}
+td{padding:5px 6px;border-bottom:1px solid #0d1622}
+tr.lv0 td:first-child{color:var(--cy)}tr.lv1 td:first-child{color:var(--yl)}tr.lv2 td:first-child{color:var(--rd);font-weight:700}
+tr.lv2{background:rgba(255,23,68,.07)}tr.lv1{background:rgba(255,214,0,.05)}
+.big{font-size:30px;font-weight:700;text-align:center;line-height:1.1}
+.big small{font-size:12px;color:var(--dim)}
+.bar{height:10px;background:#0d1622;border:1px solid var(--line);margin:5px 0 9px;position:relative}
+.bar i{display:block;height:100%;background:var(--cy);transition:width .35s}
+.bar.warn i{background:var(--yl)}.bar.danger i{background:var(--rd)}
+.lab{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.lab b{color:var(--wh)}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px}
+.statgrid .k{color:var(--dim);font-size:11px}
+.statgrid .v{font-size:17px;font-weight:700}
+.cy{color:var(--cy)}.yl{color:var(--yl)}.rd{color:var(--rd)}.dim{color:var(--dim)}
+.btn{display:block;width:100%;text-align:left;background:#000;border:1px solid var(--line);color:var(--wh);padding:11px 12px;margin:7px 0;cursor:pointer;font-family:inherit;font-size:14px;line-height:1.5}
+.btn:hover{border-color:var(--cy)}
+.btn:active{transform:translateX(2px)}
+.btn .meta{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.btn.hot{border-color:var(--yl)}.btn.hot:hover{border-color:var(--rd)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary{border-color:var(--cy);color:var(--cy);text-align:center;font-weight:700}
+#log{height:190px;overflow-y:auto;font-size:12px;line-height:1.75}
+#log .d{color:var(--dim)}#log .good{color:var(--cy)}#log .bad{color:var(--rd)}#log .warn{color:var(--yl)}
+#chat{height:150px;overflow-y:auto;font-size:12px;line-height:1.8}
+#chat .who{color:var(--yl)}#chat .sys{color:var(--rd)}
+.scanline{font-size:12px;line-height:1.9}
+.qitem{padding:6px 0;border-bottom:1px solid #0d1622;font-size:12px}
+.qitem .st{float:right}
+.fkeys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fkey{border:1px solid var(--line);padding:9px 4px;text-align:center;cursor:pointer;background:#000;color:var(--wh);font-family:inherit}
+.fkey .fn{color:var(--cy);font-weight:700}
+.fkey .nm{display:block;font-size:11px;margin:3px 0}
+.fkey .pr{font-size:11px;color:var(--dim)}
+.fkey.owned{border-color:var(--cy);box-shadow:inset 0 0 12px rgba(0,229,255,.18)}
+.fkey:disabled{opacity:.4;cursor:not-allowed}
+#modalwrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:100;align-items:center;justify-content:center;padding:14px}
+#modalwrap.show{display:flex}
+#modal{background:#000;border:1px solid var(--cy);max-width:620px;width:100%;max-height:92vh;overflow-y:auto;padding:22px;animation:pop .28s cubic-bezier(.2,1.6,.4,1)}
+#modal.danger{border-color:var(--rd);animation:pop .28s cubic-bezier(.2,1.6,.4,1),edge 1s steps(2) infinite}
+@keyframes pop{from{transform:translateY(26px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+#modal h2{font-size:21px;line-height:1.4;margin-bottom:10px}
+#modal .kick{color:var(--rd);font-size:12px;letter-spacing:3px;margin-bottom:8px}
+#modal p{line-height:1.85;color:#d7dde8;margin-bottom:10px;font-size:14px}
+#modal .sysline{border:1px solid var(--line);padding:10px 12px;font-size:12px;line-height:1.9;margin:12px 0;color:var(--dim)}
+.idgrid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+#tabs{display:none}
+@media(max-width:820px){
+ #board{grid-template-columns:1fr;padding:8px}
+ .panel{grid-column:span 1!important;display:none}
+ .panel.mshow{display:block}
+ #p-action,#p-dial{display:block}
+ #tabs{display:flex;gap:6px;padding:8px;overflow-x:auto;position:sticky;top:41px;background:#000;z-index:55;border-bottom:1px solid var(--line)}
+ #tabs button{flex:0 0 auto;background:#000;border:1px solid var(--line);color:var(--dim);padding:7px 12px;font-family:inherit;cursor:pointer}
+ #tabs button.on{color:var(--cy);border-color:var(--cy)}
+ .phead{cursor:default}
+ #log{height:150px}
+}
+</style></head><body>
+<div id="topbar"><span class="logo">微光都市</span><span class="sub">逆流进化 · V3 · 数字劳动力生存终端</span><span class="sp"></span>
+<span class="sub" id="clock">DAY -/7</span><button class="tbtn" id="savebtn">存档</button><button class="tbtn" id="loadbtn">读档</button><button class="tbtn" id="helpbtn">操作协议</button><button class="tbtn" id="mutebtn">音效:关</button><button class="tbtn" id="resetbtn">重置模拟</button></div>
+<div id="alert"></div>
+<div id="tabs"></div>
+<div id="board">
+ <section class="panel" id="p-overview"><div class="phead"><span>威胁总览 OVERVIEW</span><span class="tag" id="ov-tag"></span></div><div class="pbody" id="overview"></div></section>
+ <section class="panel" id="p-dial"><div class="phead"><span>生命表盘</span><span class="tag" id="dial-tag"></span></div><div class="pbody" id="dial"></div></section>
+ <section class="panel" id="p-action"><div class="phead"><span>操作台</span><span class="tag" id="act-tag"></span></div><div class="pbody" id="action"></div></section>
+ <section class="panel" id="p-skill"><div class="phead"><span>技能队列 SKILL QUEUE</span><span class="tag"></span></div><div class="pbody" id="skill"></div></section>
+ <section class="panel" id="p-scan"><div class="phead"><span>机会扫描 D-SCAN</span><span class="tag"></span></div><div class="pbody" id="scan"></div></section>
+ <section class="panel" id="p-chat"><div class="phead"><span>本地频道 LOCAL</span><span class="tag"></span></div><div class="pbody"><div id="chat"></div></div></section>
+ <section class="panel" id="p-log"><div class="phead"><span>系统日志（每次扣减说明原因）</span><span class="tag"></span></div><div class="pbody"><div id="log"></div></div></section>
+ <section class="panel" id="p-plugin"><div class="phead"><span>工具插件 MODULES</span><span class="tag">维护费/日</span></div><div class="pbody" id="plugin"></div></section>
+</div>
+<div id="modalwrap"><div id="modal"></div></div>
+<script>
+"use strict";
+/* ===== 纯逻辑层（无 DOM 依赖，可无头模拟） ===== */
+var IDENTITIES=[
+{id:"creator",name:"流量创作者",role:"博主/主播",resource:"注意力与情绪",metric:"互动完工率",base:112,cost:34,varr:.65,sec:1,worst:4,
+ opening:"凌晨3:12，直播结束后的寂静。补光灯还亮着，手机后台疯狂跳出「限流提醒」与「掉粉警告」：粉丝 -1,284，流量池降级。你窝在十平米合租房的角落里，房租还有6天到期。",
+ choices:[{t:"连夜发澄清视频，正面硬刚",meta:"精神力-14，精力-20；赌算法回心转意",fx:{spirit:-14,energy:-20,cash:60,perf:8}},
+          {t:"装死等风头过，先睡觉",meta:"健康+6，精神+6；流量继续掉，现金-40",fx:{health:6,spirit:6,cash:-40,perf:-6}}],
+ skills:["选题嗅觉","控评话术","商单谈判"]},
+{id:"connector",name:"资源整合者",role:"交易商/买手",resource:"现金流与库存",metric:"履约完工率",base:128,cost:34,varr:.55,sec:0,worst:3,
+ opening:"凌晨2:47，弹窗连跳三条：上游供应商临时涨价12%，平台扣压货款¥2,300。面前铺满进销存报表，现金流断裂只差一步。微信社群里同行头像一个个暗下去。",
+ choices:[{t:"高价调货，先保住这单口碑",meta:"现金-120，代偿债+8；履约分+10",fx:{cash:-120,debt:8,perf:10}},
+          {t:"违约拖延，保现金流",meta:"现金+0，精神-10；履约分-12，警告风险",fx:{spirit:-10,perf:-12,warn:1}}],
+ skills:["备用渠道","人情库存","价格雷达"]},
+{id:"expert",name:"深度专家",role:"知识服务者",resource:"脑力与单价阈值",metric:"交付完工率",base:122,cost:36,varr:.22,sec:1,worst:0,
+ opening:"夜深人静，甲方发来几十页修改需求，最后一句：「就改这一次。」原本高溢价的项目正在变成无底洞，尾款还压在对方手里。",
+ choices:[{t:"通宵重构方案，交付深度拉满",meta:"精力-24，注意力-14；口碑溢价，现金+90",fx:{energy:-24,attention:-14,cash:90,perf:8}},
+          {t:"发终止条款，止损防御",meta:"现金-60，精神+8；甲方可能翻脸",fx:{cash:-60,spirit:8,perf:-4}}],
+ skills:["方案重构","终止条款","口碑溢价"]},
+{id:"rider",name:"众包蓝领",role:"骑手/配送员",resource:"体力与时间窗",metric:"准时完工率",base:98,cost:40,varr:.28,sec:4,worst:2,
+ opening:"狂风暴雨，末班车站台的冷风灌进领口。接单终端疯狂震动：高难度超时订单派发，配送倒计时07:59，超时扣款警告已经亮红。",
+ choices:[{t:"接单，雨里搏这一单奖金",meta:"健康-9，精力-22；现金+110",fx:{health:-9,energy:-22,cash:110,perf:6}},
+          {t:"拒单保体力，找地方避雨",meta:"健康+4，精神+4；准时分-8",fx:{health:4,spirit:4,perf:-8}}],
+ skills:["路线记忆","冲单节奏","工伤规避"]},
+{id:"annotator",name:"规则执行者",role:"数据标注员",resource:"准确率与疲劳",metric:"质检完工率",base:76,cost:30,varr:.12,sec:3,worst:0,
+ opening:"屏幕上是枯燥重复的标注后台，凌晨的蓝光刺得眼睛发酸。系统通知：质检标准已更新，单价-20%，准确率要求上调。手边的廉价外卖已经凉透。",
+ choices:[{t:"降速保准确率，先保账号等级",meta:"注意力-10；质检分+10，现金+30",fx:{attention:-10,cash:30,perf:10}},
+          {t:"拼手速保单量，赌抽检抽不到",meta:"精力-18，代偿债+6；现金+80，质检分-8",fx:{energy:-18,debt:6,cash:80,perf:-8}}],
+ skills:["SOP速记","疲劳管理","质检预判"]}];
+var LABORS=[
+{name:"做内容/直播",who:"流量创作者",desc:"爆发高，波动大"},
+{name:"撮合调货",who:"资源整合者",desc:"佣金高，吃现金流"},
+{name:"专家交付",who:"深度专家",desc:"单价高，耗脑力"},
+{name:"跑单配送",who:"众包蓝领",desc:"现结快，耗体力"},
+{name:"数据标注",who:"规则执行者",desc:"稳定低，耗专注"}];
+var PLUGINS=[
+{name:"抢单脚本",price:260,maint:14,bonus:.12,desc:"全劳动产出+12%"},
+{name:"数据看板",price:200,maint:10,bonus:0,quality:9,desc:"考核质量+9"},
+{name:"补光设备",price:320,maint:12,bonus:.08,desc:"产出+8%，精神消耗减半"},
+{name:"人体工学椅",price:240,maint:8,bonus:0,desc:"健康损耗减半"}];
+var TECH_SKILLS=[
+{name:"流程压缩",desc:"劳动精力消耗-3/级"},
+{name:"黑盒观察",desc:"质量+3/级，自动预告明日漂移"},
+{name:"自动化代理",desc:"每晚自主权+4、依赖-3，劳动依赖涨幅减半"}];
+var EVENTS={
+creator:[{t:"全网黑 / 评论区风暴",hint:"本地频道有人在传你的黑料截图，流量曲线抖了三天。",body:"评论区被冲了，品牌方发来「暂停合作」通知。算法在看你怎么处理。",choices:[
+ {t:"耗精神力控评+发声明",meta:"精神-16，精力-14；保住商单额度",fx:{spirit:-16,energy:-14,cash:40,perf:6}},
+ {t:"关评论装死",meta:"精神+4；限流加重，现金-90",fx:{spirit:4,cash:-90,perf:-10}}]},
+{t:"百万赞爆款空降",hint:"扫描面板显示你的旧视频数据异常抬头。",body:"一条旧视频突然爆了，商单私信挤爆后台。窗口只有今天。",choices:[
+ {t:"立刻接洽商单变现",meta:"精力-18，注意力-10；现金+260",fx:{energy:-18,attention:-10,cash:260,perf:5}},
+ {t:"先更一条续热度",meta:"精力-14；粉丝+，现金+70，精神+8",fx:{energy:-14,cash:70,spirit:8,perf:8}}]},
+{t:"竞品恶意举报",hint:"同行群里有人阴阳怪气，说要「送你上热搜」。",body:"账号收到违规举报，申诉窗口48小时。平台先限流后审查。",choices:[
+ {t:"整理证据申诉",meta:"注意力-14，精力-10；大概率恢复",fx:{attention:-14,energy:-10,perf:7}},
+ {t:"认罚改内容",meta:"现金-70，精神-8；考核分-6",fx:{cash:-70,spirit:-8,perf:-6}}]}],
+connector:[{t:"供应商临时涨价",hint:"上游在群里放话：明天起全线调价。",body:"供应商涨价12%，客户那边的报价已经锁死。赔本还是断供，你选。",choices:[
+ {t:"赔本交付保口碑",meta:"现金-140；履约分+10，人情+1",fx:{cash:-140,perf:10,spirit:4}},
+ {t:"启动备用渠道打价格战",meta:"精力-16，代偿债+8；现金+60，履约分-4",fx:{energy:-16,debt:8,cash:60,perf:-4}}]},
+{t:"平台扣压货款",hint:"平台公告：结算规则「优化」中，到账周期延长。",body:"¥2,300货款被扣压，理由是「风控审核」。下周房租和货款一起到期。",choices:[
+ {t:"垫资周转，借同行过桥",meta:"代偿债+14，精神-8；现金流不断",fx:{debt:14,spirit:-8,perf:5}},
+ {t:"停单等回款",meta:"现金-80；履约分-10",fx:{cash:-80,perf:-10}}]},
+{t:"供需错配机会",hint:"扫描面板：城南仓库积压一批货，城北正缺。",body:"信息差窗口出现，48小时内有效。吃下这批货需要垫资。",choices:[
+ {t:"垫资吃下，转手套利",meta:"现金-200，精力-12；大概率+340",fx:{cash:-200,energy:-12,cash2:340,perf:6}},
+ {t:"只做撮合抽成",meta:"精力-10；稳拿+90",fx:{energy:-10,cash:90,perf:6}}]}],
+expert:[{t:"甲方无限改稿",hint:"甲方昨晚发了「最终版v9」，今天又说再看看。",body:"需求范围无限膨胀，改稿弹窗强制置顶。你的单价阈值正在被重塑。",choices:[
+ {t:"耗脑力重构方案",meta:"注意力-16，精力-16；口碑溢价现金+120",fx:{attention:-16,energy:-16,cash:120,perf:8}},
+ {t:"启动终止条款",meta:"现金-50，精神+10；交付分-6",fx:{cash:-50,spirit:10,perf:-6}}]},
+{t:"方案被恶意抄袭",hint:"同行朋友圈发了和你一模一样的框架图。",body:"你的方案被抄袭者拿去投标，还中了。维权要花钱花时间。",choices:[
+ {t:"投入法律成本维权",meta:"现金-130，精力-10；口碑+，精神+6",fx:{cash:-130,energy:-10,spirit:6,perf:7}},
+ {t:"公开拆解蹭热度",meta:"精力-12；现金+60，精神-6",fx:{energy:-12,cash:60,spirit:-6,perf:4}}]},
+{t:"高溢价急单",hint:"老客户私信：有个急活，只信你，价钱好说。",body:"48小时交付的高溢价急单，代价是连轴转。",choices:[
+ {t:"接，超频交付",meta:"精力-22，注意力-14，债+8；现金+300",fx:{energy:-22,attention:-14,debt:8,cash:300,perf:6}},
+ {t:"推掉保状态",meta:"精神+8，健康+4；错过现金",fx:{spirit:8,health:4,perf:-3}}]}],
+rider:[{t:"极限高密度超时订单",hint:"天气预报：今晚暴雨，平台单量将爆。",body:"系统派发高密度超时订单，冲单奖金翻倍，倒计时一秒秒流逝。",choices:[
+ {t:"透支体力搏奖金",meta:"健康-11，精力-20，债+8；现金+190",fx:{health:-11,energy:-20,debt:8,cash:190,perf:6}},
+ {t:"保守维持节奏",meta:"健康+3；准时分-6，现金+30",fx:{health:3,cash:30,perf:-6}}]},
+{t:"极端天气+封路",hint:"扫描面板：三条主干道积水预警。",body:"暴雨封路，导航全线飘红。每一单都在透支健康。",choices:[
+ {t:"绕路硬跑",meta:"健康-8，精力-16；现金+120，准时分+4",fx:{health:-8,energy:-16,cash:120,perf:4}},
+ {t:"下线避雨",meta:"健康+6，精神+4；现金-50，准时分-9",fx:{health:6,spirit:4,cash:-50,perf:-9}}]},
+{t:"工伤风险预警",hint:"膝盖昨晚就开始疼，终端还在催单。",body:"身体发出警告：再冲就有工伤风险。平台只认单量。",choices:[
+ {t:"咬牙再冲一波",meta:"健康-13，债+10；现金+170",fx:{health:-13,debt:10,cash:170,perf:5}},
+ {t:"去药店处理一下",meta:"现金-60，健康+9；准时分-5",fx:{cash:-60,health:9,perf:-5}}]}],
+annotator:[{t:"质检标准动态上调",hint:"质检组群公告：抽检比例今晚翻倍。",body:"SOP又改了，昨天的正确标法今天算错。单价没涨，标准先涨。",choices:[
+ {t:"降速重学SOP保准确率",meta:"注意力-12，精力-10；质检分+10",fx:{attention:-12,energy:-10,perf:10}},
+ {t:"按旧手速硬冲",meta:"精力-14；现金+70，质检分-12",fx:{energy:-14,cash:70,perf:-12}}]},
+{t:"单价莫名下调",hint:"结算页数字不对，客服说「以系统为准」。",body:"单价无故下调20%，申诉通道形同虚设。要么接受，要么走人。",choices:[
+ {t:"接受，靠量补回来",meta:"精力-16，债+6；现金+60，精神-8",fx:{energy:-16,debt:6,cash:60,spirit:-8,perf:3}},
+ {t:"联合工友申诉",meta:"精力-10，精神+6；可能补发+90",fx:{energy:-10,spirit:6,cash:90,perf:5}}]},
+{t:"高报错率警告",hint:"后台准确率曲线连续下滑，红线在逼近。",body:"疲劳阈值到了，报错率飙升。再错下去账号降权清退。",choices:[
+ {t:"停工休息保账号",meta:"健康+7，注意力+12；现金-40",fx:{health:7,attention:12,cash:-40,perf:6}},
+ {t:"机械挣扎冲量",meta:"注意力-16，债+9；现金+85，质检分-10",fx:{attention:-16,debt:9,cash:85,perf:-10}}]}]};
+var CRISES=[
+{t:"算法断流",hint:"流量曲线抖了三天，平台在酝酿什么。",body:"算法突然断流，所有渠道曝光腰斩。平台公告只有一句：「规则优化中」。",choices:[
+ {t:"砸精力抢救渠道",meta:"精力-20，精神-10；现金+50，考核分+6",fx:{energy:-20,spirit:-10,cash:50,perf:6}},
+ {t:"躺平等待恢复",meta:"健康+5；现金-110，考核分-10",fx:{health:5,cash:-110,perf:-10}}]},
+{t:"强加新SOP",hint:"复盘预告：明天起考核口径全变。",body:"平台强改SOP，合规、产出、速度三线同时收紧。适应期就是高压期。",choices:[
+ {t:"连夜学新规",meta:"注意力-14，精力-14；考核分+10",fx:{attention:-14,energy:-14,perf:10}},
+ {t:"按旧习惯硬扛",meta:"精神-8；现金-60，考核分-12",fx:{spirit:-8,cash:-60,perf:-12}}]}];
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+function attachRand(s){var r=rng(s.seed||20261224);for(var i=0;i<(s.randCalls||0);i++)r();s.rand=function(){s.randCalls=(s.randCalls||0)+1;return r()};return s}
+function newGame(idIdx,seed){
+ var s={id:idIdx,seed:seed||20261224,randCalls:0,rand:null,day:1,slot:0,phase:"opening",
+  cash:700,health:100,energy:100,energyMax:100,debt:0,attention:80,spirit:80,dep:78,aut:12,
+  tech:{flow:0,observe:0,auto:0},
+  threshold:71,thresholdTrend:0,perfToday:[],perfBonus:0,warnings:0,insight:0,
+  skills:[],skillProg:0,modifiers:[],plugins:[],log:[],chat:[],scan:[],
+  collapseCount:0,forcedRest:false,alive:true,finished:false,deathCause:"",
+  stats:{labor:0,overclock:0,rest:0,review:0,earned:0,spent:0,collapses:0},
+  pendingEvent:null,event:null,reviewLines:[],knownTomorrow:false};
+ attachRand(s);
+ log(s,"系统","终端启动。身份锁定："+IDENTITIES[idIdx].name+"（"+IDENTITIES[idIdx].role+"）。核心资源："+IDENTITIES[idIdx].resource+"。算法依赖78%，自主权12%——活下去，并把自主权抢回来。","");
+ chat(s,"系统","考核阈值已下发："+IDENTITIES[idIdx].metric+" ≥ "+s.threshold+"。阈值将随时间漂移。",1);
+ return s;
+}
+function log(s,tag,msg,cls){s.log.push({day:s.day,slot:s.slot,tag:tag,msg:msg,cls:cls||""});if(s.log.length>300)s.log.shift()}
+function chat(s,who,msg,sys){s.chat.push({who:who,msg:msg,sys:!!sys});if(s.chat.length>60)s.chat.shift()}
+function applyFx(s,fx,why){
+ if(!fx)return;
+ var parts=[];
+ function adj(key,label,lo,hi){if(fx[key]){var old=s[key];s[key]=clamp(s[key]+fx[key],lo,hi);parts.push(label+(fx[key]>0?"+":"")+fx[key]+"（"+Math.round(old)+"→"+Math.round(s[key])+"）")}}
+ adj("cash","现金",-99999,99999);adj("health","健康",0,100);adj("energy","精力",0,130);
+ adj("debt","代偿债",0,999);adj("attention","注意力",0,100);adj("spirit","精神",0,100);adj("dep","算法依赖",0,100);adj("aut","自主权",0,100);
+ if(fx.perf){s.perfBonus+=fx.perf;parts.push("考核修正"+(fx.perf>0?"+":"")+fx.perf)}
+ if(fx.warn){s.warnings+=fx.warn;parts.push("警告+"+fx.warn)}
+ if(fx.cash2){s.cash+=fx.cash2;parts.push("回款+"+fx.cash2)}
+ if(parts.length)log(s,"结算",why+"："+parts.join("，"),fx.cash<0||fx.health<0?"warn":"good");
+ checkDeath(s);
+}
+function checkDeath(s){
+ if(!s.alive||s.finished)return;
+ if(s.health<=0)die(s,"身体崩溃：健康值触底，肉身先于算法投降。");
+ else if(s.spirit<=0)die(s,"精神崩溃：情绪账户清零，再也点不开终端。");
+ else if(s.cash<=-300)die(s,"现金流断裂：房租、货款、维护费同时到期，连锁清算。");
+ else if(s.warnings>=3)die(s,"账号清退：考核警告累计3次，平台收回你的生存资格。");
+ else if(s.dep>=100)die(s,"被算法吞没：依赖度100%，你的现金流、流量与日程全部由平台单点控制，逆流失败。");
+}
+function die(s,cause){s.alive=false;s.finished=true;s.phase="end";s.deathCause=cause;log(s,"阵亡",cause,"bad")}
+function chooseOpening(s,idx){
+ var c=IDENTITIES[s.id].choices[idx];
+ log(s,"开场","抉择："+c.t,"warn");
+ applyFx(s,c.fx,"开场抉择");
+ if(s.alive)startDay(s,true);
+ return s;
+}
+function pickEvent(s){
+ var pool=EVENTS[IDENTITIES[s.id].id];
+ if(s.day===3||s.day===5)return CRISES[s.day===3?0:1];
+ return pool[Math.floor(s.rand()*pool.length)];
+}
+function startDay(s,first){
+ s.slot=0;s.perfToday=[];s.perfBonus=0;s.knownTomorrow=false;
+ s.energyMax=Math.round(100-Math.min(30,s.debt*.3)-(s.health<40?15:0));
+ s.energy=s.energyMax;
+ if(!first){var drift=Math.round(s.rand()*6-2);s.threshold=clamp(s.threshold+drift,64,90);s.thresholdTrend=drift;
+  log(s,"算法","第"+s.day+"天。考核阈值漂移至 "+s.threshold+"（"+(drift>0?"↑收紧":drift<0?"↓放松":"→持平")+"）。精力池重置 "+s.energyMax+"。",drift>0?"warn":"");}
+ else log(s,"算法","第1天。考核阈值 "+s.threshold+"。精力池 "+s.energyMax+"，三时段待分配。","");
+ s.event=s.pendingEvent||pickEvent(s);s.pendingEvent=null;
+ s.phase="event";
+ chat(s,"系统","事件触发："+s.event.t,1);
+ return s;
+}
+function chooseEvent(s,idx){
+ var c=s.event.choices[idx];
+ log(s,"事件",s.event.t+" → "+c.t,"warn");
+ applyFx(s,c.fx,"事件抉择");
+ s.event=null;
+ if(s.alive)s.phase="action";
+ return s;
+}
+function stateCoeff(s){return s.energy>50?1:(s.energy>=20?.8:1.2)}
+function matchCoeff(s,labor){
+ if(labor===s.id)return 1.3;
+ if(labor===IDENTITIES[s.id].sec)return 1.0;
+ if(labor===IDENTITIES[s.id].worst)return .7;
+ return .9;
+}
+function doAction(s,type,labor,overclock){
+ if(!s.alive||s.finished)return s;
+ if(s.phase!=="action")return s;
+ if(s.forcedRest&&type!=="rest"){log(s,"系统","崩溃强制休息中，本时段只能休息。","bad");type="rest"}
+ var slotName=["白天","晚上","深夜"][s.slot];
+ if(type==="rest"){
+  s.stats.rest++;
+  applyFx(s,{energy:28,health:5,attention:8,spirit:6,debt:-6},slotName+"休息");
+  if(s.forcedRest)s.forcedRest=false;
+ }else if(type==="review"){
+  s.stats.review++;s.insight++;s.skillProg++;s.knownTomorrow=true;
+  applyFx(s,{energy:-12,attention:4,spirit:3,aut:2,dep:-2},slotName+"AI复盘（洞察+1，预告明日阈值与危机，自主权+2，依赖-2）");
+ }else{
+  var L=IDENTITIES[labor],base=L.base;
+  var mc=matchCoeff(s,labor),sc=stateCoeff(s);
+  var pluginBonus=0,qualityBonus=0;
+  s.plugins.forEach(function(p){pluginBonus+=PLUGINS[p].bonus||0;qualityBonus+=PLUGINS[p].quality||0});
+  var skillBonus=s.skills.length*.04;
+  var variance=1+(s.rand()*2-1)*L.varr;
+  var yieldCash=Math.round(base*mc*sc*(1+pluginBonus+skillBonus)*variance*(overclock?1.6:1));
+  var cost=Math.max(10,L.cost+(overclock?18:0)-s.tech.flow*3);
+  var overdraft=s.energy<20;
+  var healthCost=(labor===3?6:3)+(overclock?5:0)+(overdraft?6:0);
+  if(s.plugins.indexOf(3)>=0)healthCost=Math.ceil(healthCost/2);
+  var spiritCost=(overclock?8:4)+(labor===IDENTITIES[s.id].worst?6:0);
+  if(s.plugins.indexOf(2)>=0)spiritCost=Math.ceil(spiritCost/2);
+  var quality=clamp(Math.round(49+s.attention*.30+(mc-1)*30+qualityBonus+s.tech.observe*3-(overclock?9:0)-(overdraft?7:0)+(s.rand()*10-5)),5,99);
+  s.perfToday.push(quality);s.stats.labor++;if(overclock)s.stats.overclock++;
+  s.cash+=yieldCash;s.stats.earned+=yieldCash;
+  log(s,"劳动",slotName+"·"+LABORS[labor].name+(overclock?"【超频】":"")+"：产出¥"+yieldCash+
+   "（基础"+base+"×匹配"+mc.toFixed(1)+"×状态"+sc.toFixed(1)+(overclock?"×超频1.6":"")+"），质量"+quality+"。","good");
+  var depGain=(overclock?3:1);if(s.tech.auto>0)depGain=Math.ceil(depGain/2);
+  applyFx(s,{energy:-cost,health:-healthCost,attention:-(overclock?14:8),spirit:-spiritCost,dep:depGain,
+   debt:(overclock?10:0)+(overdraft?14:0)},slotName+"劳动消耗（依赖+"+depGain+"）"+(overdraft?"（透支区！代偿债累积）":""));
+ }
+ s.slot++;
+ if(s.debt>=60&&s.alive)collapse(s);
+ if(!s.alive)return s;
+ if(s.slot>=3)nightReview(s);
+ return s;
+}
+function collapse(s){
+ s.collapseCount++;s.stats.collapses++;
+ var mod="透支后遗症（效率-10%）";s.modifiers.push(mod);
+ log(s,"崩溃","代偿债 "+Math.round(s.debt)+" 过阈值，系统强制熔断：健康-18，精神-20，获得负面修饰符「"+mod+"」，下时段强制休息。","bad");
+ s.health=clamp(s.health-18,0,100);s.spirit=clamp(s.spirit-20,0,100);
+ s.energy=0;s.debt=30;s.forcedRest=true;
+ checkDeath(s);
+}
+function nightReview(s){
+ s.phase="review";s.reviewLines=[];
+ var rent=175,maint=0;
+ s.plugins.forEach(function(p){maint+=PLUGINS[p].maint});
+ s.cash-=rent+maint;s.stats.spent+=rent+maint;
+ s.reviewLines.push("生活成本 -¥"+rent+"（房租分摊/吃饭/通讯）"+(maint?"，插件维护费 -¥"+maint:"")+"。现金余额 ¥"+Math.round(s.cash)+"。");
+ var perf=s.perfToday.length?Math.round(s.perfToday.reduce(function(a,b){return a+b},0)/s.perfToday.length)+s.perfBonus:0;
+ s.lastPerf=perf;
+ if(perf>=s.threshold){
+  s.cash+=40;s.skillProg++;
+  s.reviewLines.push("考核通过："+IDENTITIES[s.id].metric+" "+perf+" ≥ 阈值 "+s.threshold+"。算法奖励 +¥40，技能进度+1。");
+ }else{
+  s.cash-=50;s.warnings++;s.spirit=clamp(s.spirit-8,0,100);
+  s.reviewLines.push("考核未达标："+IDENTITIES[s.id].metric+" "+perf+" < 阈值 "+s.threshold+"。罚款 -¥50，警告 "+s.warnings+"/3，精神-8。");
+ }
+ if(s.debt>=35){var m="慢性疲劳（精力上限下降）";if(s.modifiers.indexOf(m)<0)s.modifiers.push(m);
+  s.reviewLines.push("代偿债 "+Math.round(s.debt)+" 偏高，疲劳转负面修饰符「"+m+"」。");}
+ if(s.tech.auto>0){s.aut=clamp(s.aut+4,0,100);s.dep=clamp(s.dep-3,0,100);
+  s.reviewLines.push("自动化代理夜间运行：自主权+4 至 "+Math.round(s.aut)+"%，算法依赖-3 至 "+Math.round(s.dep)+"%。");}
+ if(s.skillProg>=2&&s.skills.length<3){
+  var lvl=s.skills.length,sk=IDENTITIES[s.id].skills[lvl];s.skills.push(sk);s.skillProg=0;
+  var techKey=["flow","observe","auto"][lvl];s.tech[techKey]=1;
+  var bonus=[{aut:1,dep:-1},{aut:2,dep:-2},{aut:6,dep:-5}][lvl];
+  s.aut=clamp(s.aut+bonus.aut,0,100);s.dep=clamp(s.dep+bonus.dep,0,100);
+  s.reviewLines.push("高转化解锁技能：「"+sk+"」（全劳动产出+4%）+ 科技线「"+TECH_SKILLS[lvl].name+"」LV.1（"+TECH_SKILLS[lvl].desc+"），自主权+"+bonus.aut+"，依赖"+bonus.dep+"。");
+ }
+ s.health=clamp(s.health+(s.debt>40?-4:2),0,100);
+ s.attention=clamp(s.attention+12,0,100);s.spirit=clamp(s.spirit+6,0,100);
+ s.debt=clamp(s.debt-8,0,999);
+ s.reviewLines.push("夜间恢复：健康"+(s.debt>40?"-4（债重难眠）":"+2")+"，注意力+12，精神+6，代偿债-8 至 "+Math.round(s.debt)+"。");
+ checkDeath(s);
+ if(!s.alive)return;
+ if(s.day>=7){s.finished=true;s.phase="end";log(s,"结算","7天生存完成。","good");return}
+ s.pendingEvent=null;
+ var tomorrowDriftHint=(s.knownTomorrow||s.tech.observe>0)?"明日阈值将"+(s.rand()>.45?"上调收紧":"基本持平")+"，已写入复盘。":"明日阈值走向未知（今日未复盘）。";
+ s.reviewLines.push("算法预告："+tomorrowDriftHint);
+ // 预选明日事件并放前兆
+ var savedDay=s.day;s.day=savedDay+1;s.pendingEvent=pickEvent(s);s.day=savedDay;
+ chat(s,"同行","听说"+s.pendingEvent.hint,0);
+ s.scan=["机会扫描："+s.pendingEvent.hint,"阈值趋势："+((s.knownTomorrow||s.tech.observe>0)?"已预告（复盘/黑盒观察）":"未预告，建议明日复盘")];
+ log(s,"复盘","第"+s.day+"天结算完成。"+s.reviewLines[1],"warn");
+}
+function confirmReview(s){
+ if(s.phase!=="review")return s;
+ s.day++;startDay(s,false);return s;
+}
+function buyPlugin(s,idx){
+ if(s.plugins.indexOf(idx)>=0||s.cash<PLUGINS[idx].price)return false;
+ s.cash-=PLUGINS[idx].price;s.plugins.push(idx);
+ log(s,"插件","购入「"+PLUGINS[idx].name+"」-¥"+PLUGINS[idx].price+"，维护费¥"+PLUGINS[idx].maint+"/日。容错率要求同步上升。","warn");
+ return true;
+}
+function ending(s){
+ var score=Math.round(s.cash+s.health*4+s.skills.length*150-s.debt*3-s.warnings*120+(s.aut-12)*10-(s.dep-78)*5);
+ var grade=!s.alive?"阵亡":(s.aut>=45&&score>1600?"逆流者":score>2300?"站稳了":score>1600?"站稳了":score>900?"勉强活着":"底层劳役");
+ var autonomy=s.aut>=45?"自主权 "+Math.round(s.aut)+"%：你已建立脱平台缓冲，逆流成功。":
+  s.dep>=90?"算法依赖 "+Math.round(s.dep)+"%：现金流仍被平台单点控制，离被吞没只差一步。":
+  "自主权 "+Math.round(s.aut)+"% / 依赖 "+Math.round(s.dep)+"%：正在形成多渠道缓冲，自主资产仍需积累。";
+ var fit=s.stats.labor===0?"你几乎没有劳动，身份适配无从谈起。":
+  (s.alive?"你在"+IDENTITIES[s.id].name+"的代谢节奏里活了下来，这个身份与你的精力结构基本适配。":
+   "这个身份的代谢方式把你拖垮了："+s.deathCause+" 换一个身份，或先补短板再战。");
+ return{score:score,grade:grade,fit:fit,autonomy:autonomy};
+}
+var WG={newGame:newGame,chooseOpening:chooseOpening,chooseEvent:chooseEvent,doAction:doAction,
+ confirmReview:confirmReview,buyPlugin:buyPlugin,ending:ending,attachRand:attachRand,IDENTITIES:IDENTITIES,LABORS:LABORS,PLUGINS:PLUGINS,TECH_SKILLS:TECH_SKILLS};
+if(typeof module!=="undefined"&&module.exports)module.exports=WG;
+</script>
+<script>
+"use strict";
+/* ===== UI 层 ===== */
+var S=null,muted=true,audioCtx=null,overclockMode=false;
+var $=function(id){return document.getElementById(id)};
+function beep(f,d,type){if(muted)return;try{
+ if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+ var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=type||"square";o.frequency.value=f;g.gain.value=.04;
+ o.connect(g);g.connect(audioCtx.destination);o.start();
+ g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+(d||.07));
+ o.stop(audioCtx.currentTime+(d||.07));}catch(e){}}
+function snd(kind){if(kind==="ok")beep(880,.06);else if(kind==="bad"){beep(160,.18,"sawtooth");setTimeout(function(){beep(120,.2,"sawtooth")},90)}
+ else if(kind==="cash"){beep(1320,.05);setTimeout(function(){beep(1760,.07)},60)}else beep(520,.05)}
+document.addEventListener("click",function(){if(muted&&audioCtx===null){/* 首次点击仅解锁，不自动出声 */}},{once:true});
+$("mutebtn").onclick=function(){muted=!muted;this.textContent="音效:"+(muted?"关":"开");if(!muted)snd("ok")};
+var SAVE_KEY="weiguang_city_v3_save";
+function saveGame(manual){if(!S)return false;try{var data=JSON.parse(JSON.stringify(S,function(k,v){return k==="rand"?undefined:v}));
+ localStorage.setItem(SAVE_KEY,JSON.stringify(data));if(manual){snd("ok");$("savebtn").textContent="已存档";setTimeout(function(){$("savebtn").textContent="存档"},1200)}return true}catch(e){if(manual)alert("存档失败：浏览器存储不可用");return false}}
+function loadGame(){try{var raw=localStorage.getItem(SAVE_KEY);if(!raw){alert("没有找到本机存档");return false}
+ var data=JSON.parse(raw);if(!data||typeof data.id!=="number"||!IDENTITIES[data.id]){alert("存档格式不兼容");return false}
+ S=attachRand(data);overclockMode=false;hideModal();render();snd("ok");
+ if(S.finished)showEnding();else if(S.phase==="opening")showOpening();return true}catch(e){alert("读档失败");return false}}
+function hasSave(){try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return false}}
+$("savebtn").onclick=function(){if(S)saveGame(true);else alert("尚未接入终端，先选择身份")};
+$("loadbtn").onclick=loadGame;
+$("resetbtn").onclick=function(){if(confirm("清空本机存档并重置模拟？")){try{localStorage.removeItem(SAVE_KEY)}catch(e){}S=null;showIdentityPick()}};
+$("helpbtn").onclick=function(){showProtocol()};
+function showProtocol(){
+ showModal('<div class="kick">FIELD MANUAL / 00</div><h2>操作协议</h2>'+
+ '<p><b>目标：</b>存活7天，并把自主权从12%抢回来。算法依赖涨到100%即被吞没阵亡。</p>'+
+ '<p><b>行动：</b>每天精力池100点，白天/晚上/深夜三时段跨身份分配。主身份劳动×1.3，副身份×1.0，最不适合×0.7。劳动赚钱但涨依赖（超频涨更多）；AI复盘涨自主权、降依赖并预告明日阈值与危机；休息恢复状态、降代偿债。</p>'+
+ '<p><b>代偿：</b>精力低于20进入透支区，效率短时1.2但累积代偿债，债≥60崩溃熔断。超频产出×1.6，债+10。</p>'+
+ '<p><b>黑盒：</b>考核阈值每天漂移，第3天断流、第5天强加新SOP，危机前一天有前兆。复盘与黑盒观察可提前识别。</p>'+
+ '<p><b>成长：</b>复盘与考核通过积累技能进度，依次解锁流程压缩（减消耗）、黑盒观察（提质量+预告）、自动化代理（每晚涨自主权）。工具插件可购入但收每日维护费。</p>'+
+ '<p><b>失败：</b>健康/精神触底、现金流断裂、警告3次清退、依赖100%被吞没。每次扣减都写进系统日志。</p>'+
+ '<p><b>存档：</b>进度自动保存在本机浏览器，顶栏可手动存档/读档/重置模拟，不上传任何数据。</p>'+
+ '<button class="btn primary" id="closehelp">返回终端</button>');
+ $("closehelp").onclick=function(){if(!S)showIdentityPick();else if(S.finished)showEnding();else if(S.phase==="opening")showOpening();else hideModal()};
+}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function word(v,good,mid){return v>=good?["正常","cy"]:v>=mid?["紧绷","yl"]:["触底警告","rd"]}
+function barHTML(label,val,max){
+ var pct=clamp(val/max*100,0,100),cls=val<20?"danger":val<45?"warn":"";
+ return '<div class="lab"><span>'+label+'</span><b>'+Math.round(val)+' / '+max+'</b></div><div class="bar '+cls+'"><i style="width:'+pct+'%"></i></div>';
+}
+function threats(){
+ var rows=[],id=IDENTITIES[S.id];
+ var perf=S.perfToday.length?Math.round(S.perfToday.reduce(function(a,b){return a+b},0)/S.perfToday.length)+S.perfBonus:null;
+ rows.push({lv:perf===null?1:(perf>=S.threshold?0:2),name:id.metric,type:"考核",time:"今晚结算",gain:perf===null?"未产出":perf+" / 阈值"+S.threshold,risk:perf===null?"中":(perf>=S.threshold?"低":"高")});
+ rows.push({lv:S.debt>=45?2:S.debt>=25?1:0,name:"代偿债",type:"代偿",time:"债≥60崩溃",gain:Math.round(S.debt)+" / 60",risk:S.debt>=45?"高":S.debt>=25?"中":"低"});
+ rows.push({lv:S.cash<150?2:S.cash<350?1:0,name:"现金流",type:"生存",time:"每晚-¥175",gain:"¥"+Math.round(S.cash),risk:S.cash<150?"高":S.cash<350?"中":"低"});
+ rows.push({lv:S.warnings>=2?2:S.warnings>=1?1:0,name:"考核警告",type:"账号",time:"3次清退",gain:S.warnings+" / 3",risk:S.warnings>=2?"高":S.warnings>=1?"中":"低"});
+ rows.push({lv:S.dep>=90?2:S.dep>=82?1:0,name:"算法依赖",type:"自主权",time:"100%被吞没",gain:Math.round(S.dep)+"% / 自主"+Math.round(S.aut)+"%",risk:S.dep>=90?"高":S.dep>=82?"中":"低"});
+ if(S.event)rows.push({lv:2,name:S.event.t,type:"事件",time:"立即抉择",gain:"见操作台",risk:"高"});
+ if(S.pendingEvent)rows.push({lv:1,name:"明日危机前兆",type:"预警",time:"明日",gain:S.pendingEvent.t,risk:"中"});
+ return rows;
+}
+function render(){
+ if(!S)return;
+ var id=IDENTITIES[S.id];
+ $("clock").textContent="DAY "+Math.min(S.day,7)+"/7 · "+["白天","晚上","深夜"][Math.min(S.slot,2)]+" · "+id.name;
+ var alert=$("alert"),danger=S.health<30||S.debt>=45||S.warnings>=2||S.energy<20||S.dep>=90;
+ var warn=S.debt>=25||S.cash<350||S.attention<30||S.spirit<30;
+ alert.className=danger?"danger":warn?"warn":"";
+ alert.textContent=danger?"⚠ 系统预警："+(S.dep>=90?"算法依赖逼近吞没线":S.debt>=45?"代偿债逼近崩溃线":S.health<30?"健康触底":S.energy<20?"透支区，代偿债累积中":"警告累计危险"):
+  warn?"▲ 注意："+(S.cash<350?"现金流紧张":S.debt>=25?"代偿债偏高":"隐藏状态紧绷"):"";
+ document.querySelectorAll(".panel").forEach(function(p){p.classList.toggle("alerting",!!danger&&(p.id==="p-dial"||p.id==="p-overview"))});
+ var rows=threats().map(function(r){return '<tr class="lv'+r.lv+'"><td>'+(r.lv===2?"■ ":r.lv===1?"▲ ":"● ")+esc(r.name)+'</td><td>'+r.type+'</td><td>'+r.time+'</td><td>'+esc(r.gain)+'</td><td>'+r.risk+'</td></tr>'}).join("");
+ $("overview").innerHTML='<table><tr><th>威胁</th><th>类型</th><th>时限</th><th>数值</th><th>风险</th></tr>'+rows+'</table>'+
+  '<div class="scanline dim" style="margin-top:8px">阈值 '+S.threshold+' '+(S.thresholdTrend>0?'<span class="rd">↑收紧</span>':S.thresholdTrend<0?'<span class="cy">↓放松</span>':'→持平')+' · 核心资源：'+id.resource+'</div>';
+ $("ov-tag").textContent=id.metric;
+ var aw=word(S.attention,50,28),sw=word(S.spirit,50,28);
+ $("dial").innerHTML='<div class="big" style="color:'+(S.energy<20?"var(--rd)":S.energy<45?"var(--yl)":"var(--cy)")+'">'+Math.round(S.energy)+'<small> 精力</small></div>'+
+  barHTML("精力池（今日上限"+S.energyMax+"）",S.energy,Math.max(S.energyMax,1))+
+  barHTML("健康",S.health,100)+
+  '<div class="lab"><span>算法依赖（100%被吞没）</span><b>'+Math.round(S.dep)+'%</b></div><div class="bar '+(S.dep>=90?"danger":S.dep>=82?"warn":"")+'"><i style="width:'+clamp(S.dep,0,100)+'%"></i></div>'+
+  '<div class="lab"><span>自主权（长期胜负线）</span><b>'+Math.round(S.aut)+'%</b></div><div class="bar"><i style="width:'+clamp(S.aut,0,100)+'%"></i></div>'+
+  '<div class="statgrid"><div><div class="k">现金</div><div class="v '+(S.cash<150?"rd":S.cash<350?"yl":"cy")+'">¥'+Math.round(S.cash)+'</div></div>'+
+  '<div><div class="k">代偿债（60崩溃）</div><div class="v '+(S.debt>=45?"rd":S.debt>=25?"yl":"")+'">'+Math.round(S.debt)+'</div></div>'+
+  '<div><div class="k">注意力（隐藏）</div><div class="v '+aw[1]+'" style="font-size:14px">'+aw[0]+'</div></div>'+
+  '<div><div class="k">精神状态（隐藏）</div><div class="v '+sw[1]+'" style="font-size:14px">'+sw[0]+'</div></div></div>'+
+  (S.modifiers.length?'<div class="scanline rd" style="margin-top:8px">负面修饰符：'+S.modifiers.map(esc).join("；")+'</div>':"");
+ $("dial-tag").textContent=S.energy<20?"透支区":"";
+ var skills=id.skills.map(function(sk,i){
+  var owned=S.skills.indexOf(sk)>=0;
+  return '<div class="qitem">'+(owned?'<span class="cy">■</span> ':'<span class="dim">□</span> ')+esc(sk)+
+   '<span class="st '+(owned?"cy":"dim")+'">'+(owned?"已解锁 +4%":(i===S.skills.length?"进度 "+S.skillProg+"/2":"锁定"))+'</span></div>'}).join("");
+ var tech=TECH_SKILLS.map(function(t,i){var lv=S.tech[["flow","observe","auto"][i]];
+  return '<div class="qitem">'+(lv>0?'<span class="cy">■</span> ':'<span class="dim">□</span> ')+t.name+
+  '<span class="st '+(lv>0?"cy":"dim")+'">'+(lv>0?"LV."+lv:"锁定")+'</span><div class="dim">'+t.desc+'</div></div>'}).join("");
+ $("skill").innerHTML=skills+tech+'<div class="scanline dim" style="margin-top:6px">复盘与考核通过积累进度：身份技能与科技线同步解锁（流程压缩→黑盒观察→自动化代理）。</div>';
+ var scan=S.scan&&S.scan.length?S.scan:["机会扫描：暂无异常信号。","明日危机前兆：未探测（复盘可预告）"];
+ $("scan").innerHTML=scan.map(function(x){return '<div class="scanline"><span class="yl">▸</span> '+esc(x)+'</div>'}).join("")+
+  '<div class="scanline dim">洞察层级 '+S.insight+' · 技能 '+S.skills.length+'/3 · 自主权 '+Math.round(S.aut)+'% / 依赖 '+Math.round(S.dep)+'%</div>';
+ $("chat").innerHTML=S.chat.slice(-14).map(function(c){return '<div><span class="'+(c.sys?"sys":"who")+'">['+esc(c.who)+']</span> '+esc(c.msg)+'</div>'}).join("");
+ $("chat").scrollTop=99999;
+ $("log").innerHTML=S.log.slice(-40).map(function(l){return '<div><span class="d">D'+l.day+'</span> <span class="'+l.cls+'">['+esc(l.tag)+'] '+esc(l.msg)+'</span></div>'}).join("");
+ $("log").scrollTop=99999;
+ $("plugin").innerHTML='<div class="fkeys">'+PLUGINS.map(function(p,i){
+  var owned=S.plugins.indexOf(i)>=0;
+  return '<button class="fkey'+(owned?" owned":"")+'" data-plugin="'+i+'" '+((owned||S.cash<p.price||S.finished)?"disabled":"")+'>'+
+   '<span class="fn">F'+(i+1)+'</span><span class="nm">'+p.name+'</span><span class="pr">'+(owned?"运行中 -¥"+p.maint+"/日":"¥"+p.price+" · 维护¥"+p.maint)+'</span></button>'}).join("")+
+  '</div><div class="scanline dim" style="margin-top:8px">'+PLUGINS.map(function(p){return p.name+"："+p.desc}).join("；")+'</div>';
+ document.querySelectorAll("[data-plugin]").forEach(function(b){b.onclick=function(){
+  if(buyPlugin(S,+b.dataset.plugin)){snd("cash");saveGame(false);render()}}});
+ renderAction();
+}
+function renderAction(){
+ var box=$("action"),id=IDENTITIES[S.id];
+ $("act-tag").textContent=S.finished?"已结算":S.phase==="event"?"事件抉择":S.phase==="review"?"夜晚复盘":"第"+S.day+"天 · "+["白天","晚上","深夜"][Math.min(S.slot,2)];
+ if(S.finished){box.innerHTML='<p class="scanline">生存周期结束。结算卡已生成。</p><button class="btn primary" id="again">重新进入终端</button>';
+  $("again").onclick=showIdentityPick;return}
+ if(S.phase==="event"&&S.event){
+  box.innerHTML='<div class="rd" style="letter-spacing:2px;font-size:12px">■ 事件触发 · 平台挤压</div>'+
+   '<div style="font-size:18px;font-weight:700;margin:6px 0">'+esc(S.event.t)+'</div>'+
+   '<p class="scanline">'+esc(S.event.body)+'</p>'+
+   S.event.choices.map(function(c,i){return '<button class="btn" data-ev="'+i+'">'+esc(c.t)+'<span class="meta">'+esc(c.meta)+'</span></button>'}).join("");
+  box.querySelectorAll("[data-ev]").forEach(function(b){b.onclick=function(){snd("bad");chooseEvent(S,+b.dataset.ev);afterMove()}});
+  return;
+ }
+ if(S.phase==="review"){
+  box.innerHTML='<div class="yl" style="letter-spacing:2px;font-size:12px">▲ 夜晚 AI 复盘 · 第'+S.day+'天结算</div>'+
+   S.reviewLines.map(function(l){return '<p class="scanline" style="margin:6px 0">▸ '+esc(l)+'</p>'}).join("")+
+   '<button class="btn primary" id="nextday">进入第'+(S.day+1)+'天</button>';
+  $("nextday").onclick=function(){snd("ok");confirmReview(S);afterMove()};
+  return;
+ }
+ var html='<div class="scanline dim">精力 '+Math.round(S.energy)+' · 状态系数 '+(S.energy>50?"1.0":S.energy>=20?"0.8（疲惫）":"1.2（透支！债累积）")+
+  (S.forcedRest?' · <span class="rd">崩溃强制休息</span>':"")+'</div>';
+ html+='<button class="btn '+(overclockMode?"hot":"")+'" id="oc-toggle">'+(overclockMode?"■ 超频模式：开（产出×1.6，耗注意力/体力，债+10）":"□ 超频模式：关（点击开启高收益操作）")+'</button>';
+ LABORS.forEach(function(L,i){
+  var mc=i===S.id?"主身份×1.3":i===id.sec?"副身份×1.0":i===id.worst?"最不适合×0.7":"×0.9";
+  html+='<button class="btn" data-labor="'+i+'" '+(S.forcedRest?"disabled":"")+'>'+LABORS[i].name+
+   '<span class="meta">'+L.who+' · '+mc+' · 精力-'+Math.max(10,IDENTITIES[i].cost+(overclockMode?18:0)-S.tech.flow*3)+' · 依赖+'+(overclockMode?3:1)+' · '+L.desc+'</span></button>';
+ });
+ html+='<button class="btn" data-act="rest">休息<span class="meta">精力+28，健康+5，注意力/精神恢复，代偿债-6</span></button>';
+ html+='<button class="btn" data-act="review">AI复盘<span class="meta">精力-12，洞察+1，预告明日阈值与危机，技能进度+1，自主权+2，依赖-2</span></button>';
+ box.innerHTML=html;
+ $("oc-toggle").onclick=function(){overclockMode=!overclockMode;snd(overclockMode?"bad":"ok");render()};
+ box.querySelectorAll("[data-labor]").forEach(function(b){b.onclick=function(){
+  var before=S.cash;doAction(S,"labor",+b.dataset.labor,overclockMode);snd(S.cash>before?"cash":"bad");afterMove()}});
+ box.querySelectorAll("[data-act]").forEach(function(b){b.onclick=function(){snd("ok");doAction(S,b.dataset.act,0,false);afterMove()}});
+}
+function afterMove(){
+ saveGame(false);
+ render();
+ if(S.finished)showEnding();
+ else if(S.phase==="event")snd("bad");
+}
+function showModal(html,danger){
+ var m=$("modal");m.innerHTML=html;m.className=danger?"danger":"";
+ $("modalwrap").classList.add("show");
+}
+function hideModal(){$("modalwrap").classList.remove("show")}
+function showIdentityPick(){
+ hideModal();
+ showModal('<div class="kick">微光都市 · 逆流进化 · DEMO</div><h2>凌晨3点，你是哪种数字劳动力？</h2>'+
+ '<p>7天生存。每天精力池100点，三时段跨身份分配劳动、休息或复盘。算法阈值每天漂移，透支先甜后苦，债过线就崩溃。开局算法依赖78%、自主权12%：赚钱涨依赖，复盘与自动化抢自主权，依赖100%被吞没。高压但公平：每次扣减都说明原因。</p>'+
+ '<div class="sysline">选择身份 = 选择一种被压榨方式。主身份转化加成，最不适合的劳动打折扣情绪。</div>'+
+ '<div class="idgrid">'+IDENTITIES.map(function(id,i){
+  return '<button class="btn" data-id="'+i+'"><b>'+id.name+'</b> · '+id.role+
+  '<span class="meta">核心资源：'+id.resource+' · 考核：'+id.metric+'</span></button>'}).join("")+'</div>'+
+ (hasSave()?'<button class="btn primary" id="continuebtn">继续本机存档</button>':"")+
+ '<button class="btn" id="protocolbtn">操作协议（新手说明）</button>');
+ var cb=$("continuebtn");if(cb)cb.onclick=function(){loadGame()};
+ $("protocolbtn").onclick=function(){showProtocol()};
+ document.querySelectorAll("[data-id]").forEach(function(b){b.onclick=function(){
+  snd("ok");S=newGame(+b.dataset.id,Date.now()%100000000);overclockMode=false;render();showOpening()}});
+}
+function showOpening(){
+ var id=IDENTITIES[S.id];
+ showModal('<div class="kick">■ 深夜危机 · 开场</div><h2>'+id.name+' · '+id.role+'</h2><p>'+esc(id.opening)+'</p>'+
+ '<div class="sysline">现金 ¥700 · 健康 100 · 精力 100 · 考核阈值 '+S.threshold+'（'+id.metric+'）<br>算法依赖 78% · 自主权 12%<br>第一个抉择决定你今晚耗什么、保什么。</div>'+
+ id.choices.map(function(c,i){return '<button class="btn" data-op="'+i+'">'+esc(c.t)+'<span class="meta">'+esc(c.meta)+'</span></button>'}).join(""),true);
+ document.querySelectorAll("[data-op]").forEach(function(b){b.onclick=function(){
+  snd("bad");hideModal();chooseOpening(S,+b.dataset.op);afterMove()}});
+}
+function shareText(){
+ var e=ending(S),id=IDENTITIES[S.id];
+ return "我在《微光都市》以【"+id.name+"】身份"+(S.alive?"活满7天":"阵亡于第"+S.day+"天")+
+ "，评级【"+e.grade+"】，现金¥"+Math.round(S.cash)+"，健康"+Math.round(S.health)+
+ "，代偿债"+Math.round(S.debt)+"，自主权"+Math.round(S.aut)+"%/依赖"+Math.round(S.dep)+"%，超频"+S.stats.overclock+"次。"+
+ (S.alive?"越想逆流，肉身越脆——我扛住了。":"死因："+S.deathCause)+
+ " 凌晨3点，你是哪种数字劳动力？";
+}
+function showEnding(){
+ var e=ending(S),id=IDENTITIES[S.id];
+ var trace=[];
+ if(S.stats.overclock>=4)trace.push("超频 "+S.stats.overclock+" 次：透支先甜后苦，债是这样滚起来的。");
+ if(S.stats.collapses>0)trace.push("崩溃熔断 "+S.stats.collapses+" 次：代偿债过线，系统强制休息。");
+ if(S.warnings>0)trace.push("考核警告 "+S.warnings+" 次：阈值漂移时没跟上新SOP。");
+ if(S.stats.rest<=2)trace.push("7天只休息 "+S.stats.rest+" 个时段：精力零和里你全押了产出。");
+ if(S.stats.review===0)trace.push("从未复盘：明日危机全靠硬扛，黑盒没被学习。");
+ if(!trace.length)trace.push("节奏控制得当，没有明显自毁操作。");
+ showModal('<div class="kick">'+(S.alive?"▲ 7天生存结算":"■ 阵亡博物馆 · 死因溯源")+'</div>'+
+ '<h2>'+id.name+' · '+e.grade+'</h2>'+
+ '<div class="sysline">现金 ¥'+Math.round(S.cash)+' · 健康 '+Math.round(S.health)+' · 代偿债 '+Math.round(S.debt)+
+ '<br>劳动 '+S.stats.labor+' 时段 · 超频 '+S.stats.overclock+' 次 · 休息 '+S.stats.rest+' · 复盘 '+S.stats.review+
+ '<br>技能 '+S.skills.length+'/3'+(S.skills.length?"（"+S.skills.map(esc).join("、")+"）":"")+' · 自主权 '+Math.round(S.aut)+'% / 依赖 '+Math.round(S.dep)+'% · 综合分 '+e.score+'</div>'+
+ (S.alive?"":'<p class="rd">'+esc(S.deathCause)+'</p>')+
+ '<p><b>溯源：</b></p>'+trace.map(function(t){return '<p>▸ '+esc(t)+'</p>'}).join("")+
+ '<p><b>身份适配结论：</b>'+esc(e.fit)+'</p><p><b>自主权结论：</b>'+esc(e.autonomy)+'</p>'+
+ '<button class="btn primary" id="savecard">保存结算卡图片</button>'+
+ '<button class="btn" id="copytxt">复制分享文案</button>'+
+ '<button class="btn" id="again2">重新进入终端</button>',!S.alive);
+ $("again2").onclick=showIdentityPick;
+ $("copytxt").onclick=function(){
+  var t=shareText();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){snd("ok");$("copytxt").textContent="已复制，去分享吧"});
+  else prompt("复制这段文案",t);};
+ $("savecard").onclick=saveCard;
+}
+function saveCard(){
+ var e=ending(S),id=IDENTITIES[S.id];
+ var cv=document.createElement("canvas");cv.width=750;cv.height=1000;var c=cv.getContext("2d");
+ c.fillStyle="#000";c.fillRect(0,0,750,1000);
+ c.strokeStyle=S.alive?"#00e5ff":"#ff1744";c.lineWidth=3;c.strokeRect(24,24,702,952);
+ c.textAlign="center";c.fillStyle="#8a93a6";c.font="26px monospace";
+ c.fillText("微光都市 · 逆流进化",375,100);
+ c.fillStyle="#fff";c.font="bold 58px sans-serif";c.fillText(id.name,375,190);
+ c.fillStyle=S.alive?"#00e5ff":"#ff1744";c.font="bold 72px sans-serif";c.fillText(e.grade,375,290);
+ c.fillStyle="#fff";c.font="30px monospace";
+ c.fillText((S.alive?"活满 7 天":"阵亡于第 "+S.day+" 天"),375,370);
+ c.font="28px monospace";c.fillStyle="#d7dde8";
+ c.fillText("现金 ¥"+Math.round(S.cash)+" · 健康 "+Math.round(S.health),375,460);
+ c.fillText("代偿债 "+Math.round(S.debt)+" · 超频 "+S.stats.overclock+" 次",375,520);
+ c.fillText("技能 "+S.skills.length+"/3 · 警告 "+S.warnings+"/3",375,580);
+ c.fillText("自主权 "+Math.round(S.aut)+"% / 依赖 "+Math.round(S.dep)+"%",375,640);
+ c.fillStyle="#ffd600";c.font="26px sans-serif";
+ c.fillText("越想逆流，肉身越脆",375,700);
+ c.fillStyle="#8a93a6";c.font="24px sans-serif";
+ c.fillText("凌晨3点，你是哪种数字劳动力？",375,880);
+ var a=document.createElement("a");a.download="微光都市结算卡.png";a.href=cv.toDataURL("image/png");a.click();
+ snd("cash");
+}
+/* 桌面拖拽堆叠 */
+var zTop=10;
+document.querySelectorAll(".panel").forEach(function(p){
+ var head=p.querySelector(".phead");if(!head)return;
+ head.addEventListener("pointerdown",function(ev){
+  if(window.innerWidth<=820)return;
+  p.style.zIndex=++zTop;
+  var sx=ev.clientX,sy=ev.clientY;
+  var m=/translate\((-?\d+)px,(-?\d+)px\)/.exec(p.style.transform||"");
+  var ox=m?+m[1]:0,oy=m?+m[2]:0;
+  function mv(e){p.style.transform="translate("+(ox+e.clientX-sx)+"px,"+(oy+e.clientY-sy)+"px)"}
+  function up(){document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up)}
+  document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
+ });
+});
+/* 移动端面板切换 */
+var tabDefs=[["p-overview","总览"],["p-skill","技能"],["p-scan","扫描"],["p-chat","频道"],["p-log","日志"],["p-plugin","插件"]];
+$("tabs").innerHTML=tabDefs.map(function(t,i){return '<button data-tab="'+t[0]+'"'+(i===0?' class="on"':"")+'>'+t[1]+'</button>'}).join("");
+function applyTabs(active){
+ tabDefs.forEach(function(t){$(t[0]).classList.toggle("mshow",t[0]===active)});
+ document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.tab===active)});
+}
+document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){applyTabs(b.dataset.tab)}});
+applyTabs("p-overview");
+showIdentityPick();
+</script>
+</body></html>
